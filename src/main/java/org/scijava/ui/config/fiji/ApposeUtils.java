@@ -4,19 +4,161 @@ import java.awt.Rectangle;
 
 import ij.ImagePlus;
 import ij.gui.Roi;
+import ij.measure.Calibration;
 import net.imagej.ImgPlus;
+import net.imagej.ImgPlusMetadata;
 import net.imagej.axis.Axes;
+import net.imagej.axis.AxisType;
+import net.imagej.axis.CalibratedAxis;
+import net.imagej.axis.DefaultAxisType;
+import net.imagej.axis.DefaultLinearAxis;
 import net.imglib2.FinalInterval;
 import net.imglib2.RandomAccessibleInterval;
 import net.imglib2.appose.util.AxisInfo;
 import net.imglib2.img.ImagePlusAdapter;
 import net.imglib2.img.Img;
 import net.imglib2.img.ImgView;
+import net.imglib2.type.NativeType;
+import net.imglib2.type.numeric.RealType;
 import net.imglib2.type.numeric.real.DoubleType;
 import net.imglib2.view.Views;
 
 public class ApposeUtils
 {
+
+	private static final AxisType UNKNOWN_AXIS = new DefaultAxisType( "Unknown" );
+
+	/**
+	 * Wraps a RandomAccessibleInterval in a calibrated {@link ImgPlus}: the
+	 * axis types are derived from the specified {@link AxisInfo} (X, Y, C, Z
+	 * and T for the axes they describe, unknown for the others), and the scale
+	 * and unit of each axis are taken from the original image.
+	 *
+	 * @param <R>
+	 *            the type of the image.
+	 * @param rai
+	 *            the image to wrap.
+	 * @param axisInfo
+	 *            the axes of the image.
+	 * @param original
+	 *            the original image, used for the calibration of the axes.
+	 * @return a new ImgPlus wrapping the image.
+	 * @throws IllegalArgumentException
+	 *             if the image has an axis the original image does not have.
+	 */
+	public static < R extends RealType< R > & NativeType< R > > ImgPlus< R > toImgPlus(
+			final RandomAccessibleInterval< R > rai,
+			final AxisInfo axisInfo,
+			final ImgPlusMetadata original )
+	{
+		final AxisType[] types = new AxisType[ rai.numDimensions() ];
+		for ( int d = 0; d < types.length; d++ )
+			types[ d ] = axisType( axisInfo.axis( d ) );
+
+		for ( final AxisType type : types )
+			if ( original.dimensionIndex( type ) < 0 )
+				throw new IllegalArgumentException( "The original image has no " + type.getLabel() + " axis, but the image does." );
+
+		final CalibratedAxis[] axes = new CalibratedAxis[ rai.numDimensions() ];
+		for ( int d = 0; d < axes.length; d++ )
+		{
+			final int od = original.dimensionIndex( types[ d ] );
+			if ( od < 0 )
+				axes[ d ] = new DefaultLinearAxis( types[ d ] );
+			else
+				axes[ d ] = new DefaultLinearAxis( types[ d ], original.axis( od ).unit(), original.averageScale( od ) );
+		}
+		final Img< R > img = ImgView.wrap( rai );
+		return new ImgPlus<>( img, "image", axes );
+	}
+
+	/**
+	 * Maps the name of an axis as returned by {@link AxisInfo#axis(int)} to
+	 * the corresponding imagej axis type. Unknown or missing axis names map to
+	 * an unknown axis type.
+	 *
+	 * @param axis
+	 *            the axis name, one of "X", "Y", "C", "Z" or "T", or null.
+	 * @return the corresponding axis type.
+	 */
+	private static AxisType axisType( final String axis )
+	{
+		if ( axis == null )
+			return UNKNOWN_AXIS;
+		switch ( axis )
+		{
+			case "X":
+				return Axes.X;
+			case "Y":
+				return Axes.Y;
+			case "C":
+				return Axes.CHANNEL;
+			case "Z":
+				return Axes.Z;
+			case "T":
+				return Axes.TIME;
+			default:
+				return UNKNOWN_AXIS;
+		}
+	}
+
+	/**
+	 * Copies the calibration of an ImgPlus to an ImagePlus: the scale and the
+	 * unit of each ImgPlus axis map to the corresponding fields of the
+	 * ImagePlus calibration (pixelWidth, pixelHeight, pixelDepth,
+	 * frameInterval).
+	 *
+	 * @param src
+	 *            the image to copy the calibration from.
+	 * @param target
+	 *            the image to copy the calibration to.
+	 */
+	public static void copyCalibration( final ImgPlus< ? > src, final ImagePlus target )
+	{
+		target.setCalibration( calibration( src ) );
+	}
+
+	/**
+	 * Builds an ImageJ1 {@link Calibration} from the axes of an ImgPlus: the
+	 * scale of each ImgPlus axis maps to the corresponding calibration field
+	 * (pixelWidth, pixelHeight, pixelDepth, frameInterval), and so do the
+	 * units.
+	 *
+	 * @param img
+	 *            the image to build the calibration from.
+	 * @return a new Calibration.
+	 */
+	public static Calibration calibration( final ImgPlus< ? > img )
+	{
+		final Calibration cal = new Calibration();
+		for ( int d = 0; d < img.numDimensions(); d++ )
+		{
+			final AxisType type = img.axis( d ).type();
+			final double spacing = img.averageScale( d );
+			final String unit = img.axis( d ).unit();
+			if ( type == Axes.X )
+			{
+				cal.pixelWidth = spacing;
+				cal.setXUnit( unit );
+			}
+			else if ( type == Axes.Y )
+			{
+				cal.pixelHeight = spacing;
+				cal.setYUnit( unit );
+			}
+			else if ( type == Axes.Z )
+			{
+				cal.pixelDepth = spacing;
+				cal.setZUnit( unit );
+			}
+			else if ( type == Axes.TIME )
+			{
+				cal.frameInterval = spacing;
+				cal.setTimeUnit( unit );
+			}
+		}
+		return cal;
+	}
 
 	/**
 	 * Creates an AxisInfo object for the axes of the input image.
