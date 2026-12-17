@@ -218,9 +218,9 @@ public class ApposeUtils
 	 * <p>
 	 * If the input ImagePlus has a ROI, the returned ImgPlus will be a view of
 	 * the original image, restricted to the bounding box of the ROI in X and Y
-	 * (and with min for X and Y set to the min & max of the ROI bounding box).
-	 * If the input ImagePlus does not have a ROI, the returned ImgPlus wrap the
-	 * full image.
+	 * (and with min for X and Y set to the min and max of the ROI bounding
+	 * box). If the input ImagePlus does not have a ROI, the returned ImgPlus
+	 * wrap the full image.
 	 */
 	@SuppressWarnings( { "rawtypes", "unchecked" } )
 	public static final < T > ImgPlus< T > rawWraps( final ImagePlus imp )
