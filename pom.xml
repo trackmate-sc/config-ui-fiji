@@ -88,6 +88,8 @@
 
 		<!-- NB: Deploy releases to the SciJava Maven repository. -->
 		<releaseProfiles>sign,deploy-to-scijava</releaseProfiles>
+		
+		<imglib2-appose-utils.version>0.2.0</imglib2-appose-utils.version>
 	</properties>
 
 	<dependencies>
@@ -101,14 +103,22 @@
 			<groupId>net.imagej</groupId>
 			<artifactId>ij</artifactId>
 		</dependency>
+		
+		<!-- Appose dependencies -->
 		<dependency>
 			<groupId>net.imglib2</groupId>
-			<artifactId>imglib2-ij</artifactId>
+			<artifactId>imglib2-appose-utils</artifactId>
+			<version>${imglib2-appose-utils.version}</version>
+		</dependency>
+
+		<!-- ImgLib2 dependencies -->
+		<dependency>
+			<groupId>net.imglib2</groupId>
+			<artifactId>imglib2</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>net.imglib2</groupId>
-			<artifactId>imglib2-appose</artifactId>
-			<version>0.9.1-SNAPSHOT</version>
+			<artifactId>imglib2-ij</artifactId>
 		</dependency>
 
 		<!-- Test dependencies -->
