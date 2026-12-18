@@ -15,7 +15,7 @@
 	<name>Config-UI-Fiji</name>
 	<description>A Java library to facilitate building user-interfaces for
 		simple Fiji plugins.</description>
-	<url>https://github.com/tinevez/config-ui-fiji</url>
+	<url>https://github.com/trackmate-sc/config-ui-fiji</url>
 	<inceptionYear>2026</inceptionYear>
 	<organization>
 		<name>Institut Pasteur</name>
@@ -62,18 +62,18 @@
 	</mailingLists>
 
 	<scm>
-		<connection>scm:git:https://github.com/tinevez/config-ui-fiji</connection>
-		<developerConnection>scm:git:git@github.com:tinevez/config-ui-fiji</developerConnection>
+		<connection>scm:git:https://github.com/trackmate-sc/config-ui-fiji</connection>
+		<developerConnection>scm:git:git@github.com:trackmate-sc/config-ui-fiji</developerConnection>
 		<tag>HEAD</tag>
-		<url>https://github.com/tinevez/config-ui-fiji</url>
+		<url>https://github.com/trackmate-sc/config-ui-fiji</url>
 	</scm>
 	<issueManagement>
 		<system>GitHub Issues</system>
-		<url>https://github.com/tinevez/config-ui-fiji/issues</url>
+		<url>https://github.com/trackmate-sc/config-ui-fiji/issues</url>
 	</issueManagement>
 	<ciManagement>
 		<system>GitHub Actions</system>
-		<url>https://github.com/tinevez/config-ui-fiji/actions</url>
+		<url>https://github.com/trackmate-sc/config-ui-fiji/actions</url>
 	</ciManagement>
 
 	<properties>
