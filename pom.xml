@@ -10,7 +10,7 @@
 	</parent>
 
 	<artifactId>config-ui-fiji</artifactId>
-	<version>0.1.1-SNAPSHOT</version>
+	<version>0.1.1</version>
 
 	<name>Config-UI-Fiji</name>
 	<description>A Java library to facilitate building user-interfaces for
@@ -64,7 +64,7 @@
 	<scm>
 		<connection>scm:git:https://github.com/trackmate-sc/config-ui-fiji</connection>
 		<developerConnection>scm:git:git@github.com:trackmate-sc/config-ui-fiji</developerConnection>
-		<tag>HEAD</tag>
+		<tag>config-ui-fiji-0.1.1</tag>
 		<url>https://github.com/trackmate-sc/config-ui-fiji</url>
 	</scm>
 	<issueManagement>
