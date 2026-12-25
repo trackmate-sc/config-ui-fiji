@@ -112,4 +112,10 @@ public class ProgressApposeListener implements BuildListener, Consumer< TaskEven
 			error.printStackTrace();
 		}
 	}
+
+	@Override
+	public void buildOutput( final String envName, final String text )
+	{
+		log( "[" + envName + "] " + text );
+	}
 }
