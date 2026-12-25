@@ -256,6 +256,21 @@ public class PostProcessUtils
 	public static void addROIs( final ImagePlus labels, final String prefix, final Color color, final int tOrigin, final boolean multipleChannels )
 	{
 		final RoiManager rm = RoiManager.getRoiManager();
+		// Make the list to remove.
+		final Roi[] oldRois = rm.getRoisAsArray();
+		final List< Integer > toRemove = new ArrayList<>();
+		for ( int i = 0; i < oldRois.length; i++ )
+		{
+			final Roi roi = oldRois[ i ];
+			if ( roi.getName().startsWith( prefix ) )
+				toRemove.add( i );
+		}
+		// Flip the list
+		Collections.reverse( toRemove );
+		// Remove old ones.
+		toRemove.forEach( rm::delete );
+
+		// Add new ones.
 		toROIs( labels, prefix, color, tOrigin, multipleChannels ).forEach( rm::addRoi );
 	}
 
