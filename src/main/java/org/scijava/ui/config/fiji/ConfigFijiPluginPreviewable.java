@@ -58,9 +58,16 @@ import ij.plugin.Duplicator;
 public abstract class ConfigFijiPluginPreviewable< C extends Configurator > extends ConfigFijiPlugin< C > implements Previewable
 {
 
+	/**
+	 * <code>true</code> if the {@link #process(ImagePlus, int)} method is
+	 * called from the preview mode. run.
+	 */
+	private boolean isPreviewing = false;
+
 	@Override
 	public void run()
 	{
+		isPreviewing = false;
 		process( imp, 0 );
 		super.run();
 	}
@@ -71,6 +78,7 @@ public abstract class ConfigFijiPluginPreviewable< C extends Configurator > exte
 		if ( imp == null )
 			return;
 
+		isPreviewing = true;
 		final Roi roi = imp.getRoi();
 		final Duplicator dup = new Duplicator();
 		final int z = imp.getSlice();
@@ -135,5 +143,17 @@ public abstract class ConfigFijiPluginPreviewable< C extends Configurator > exte
 	public void cancel()
 	{
 		// By default we don't cancel the preview.
+	}
+
+	/**
+	 * Returns whether the {@link #process(ImagePlus, int)} method is called
+	 * from the preview mode.
+	 * 
+	 * @return <code>true</code> if the {@link #process(ImagePlus, int)} method
+	 *         is called from the preview mode.
+	 */
+	protected boolean isPreviewing()
+	{
+		return isPreviewing;
 	}
 }
