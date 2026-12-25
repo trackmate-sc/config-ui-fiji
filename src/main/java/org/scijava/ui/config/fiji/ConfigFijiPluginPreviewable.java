@@ -34,9 +34,12 @@
 package org.scijava.ui.config.fiji;
 
 import java.awt.Rectangle;
+import java.util.HashMap;
+import java.util.Map;
 
 import org.scijava.command.Previewable;
 import org.scijava.ui.config.Configurator;
+import org.scijava.ui.config.visitors.gui.FrameBuilder.ConfigFrame;
 
 import ij.ImagePlus;
 import ij.gui.Roi;
@@ -63,6 +66,8 @@ public abstract class ConfigFijiPluginPreviewable< C extends Configurator > exte
 	 * called from the preview mode. run.
 	 */
 	private boolean isPreviewing = false;
+
+	private final Map< String, ImagePlus > outputs = new HashMap<>();
 
 	@Override
 	public void run()
@@ -155,5 +160,38 @@ public abstract class ConfigFijiPluginPreviewable< C extends Configurator > exte
 	protected boolean isPreviewing()
 	{
 		return isPreviewing;
+	}
+
+	protected void showReuseOutput( final ImagePlus output )
+	{
+		final String name = output.getTitle();
+		if ( outputs.containsKey( name ) )
+		{
+			final ImagePlus old = outputs.get( name );
+			old.setProcessor( output.getProcessor() );
+			old.updateAndDraw();
+			output.close();
+		}
+		else
+		{
+			outputs.put( name, output );
+			output.show();
+		}
+	}
+
+	@Override
+	protected ConfigFrame showUI()
+	{
+		final ConfigFrame frame = super.showUI();
+		// Clear map when the UI is closed.
+		frame.addWindowListener( new java.awt.event.WindowAdapter()
+		{
+			@Override
+			public void windowClosed( final java.awt.event.WindowEvent e )
+			{
+				outputs.clear();
+			}
+		} );
+		return frame;
 	}
 }
