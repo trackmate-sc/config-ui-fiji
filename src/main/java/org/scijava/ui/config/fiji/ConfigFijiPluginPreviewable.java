@@ -182,6 +182,8 @@ public abstract class ConfigFijiPluginPreviewable< C extends Configurator > exte
 		{
 			final ImagePlus old = outputs.get( name );
 			old.setProcessor( output.getProcessor() );
+			if ( !old.isVisible() )
+				old.show();
 			old.updateAndDraw();
 			output.close();
 		}
