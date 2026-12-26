@@ -49,9 +49,9 @@ import ij.plugin.Duplicator;
 /**
  * A {@link ConfigFijiPlugin} that implements a default preview. This default
  * preview consists in running the process on the current time-point of the
- * source image, possibly cropped by the ROI if it has one.
- * Subclasses must implement the {@link #process(ImagePlus, int)} method to
- * perform the actual processing of the image.
+ * source image, possibly cropped by the ROI if it has one. Subclasses must
+ * implement the {@link #process(ImagePlus, int)} method to perform the actual
+ * processing of the image.
  *
  * @author Jean-Yves Tinevez
  *
@@ -162,9 +162,22 @@ public abstract class ConfigFijiPluginPreviewable< C extends Configurator > exte
 		return isPreviewing;
 	}
 
+	/**
+	 * Shows the given output image. When previewing, reuse an existing window
+	 * if it has the same title, instead of creating a new one each time.
+	 * 
+	 * @param output
+	 *            the output image to show.
+	 */
 	protected void showReuseOutput( final ImagePlus output )
 	{
-		final String name = output.getTitle();
+		if ( !isPreviewing() )
+		{
+			output.show();
+			return;
+		}
+		final String name = output.getTitle() + "_preview";
+		output.setTitle( name );
 		if ( outputs.containsKey( name ) )
 		{
 			final ImagePlus old = outputs.get( name );
