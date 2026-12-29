@@ -258,12 +258,15 @@ public class PostProcessUtils
 	 * Converts a list of list of x,y arrays to into a list of ImageJ ROIs and
 	 * adds them to the ROI manager. The ROIs are {@link PolygonRoi}s.
 	 *
-	 * @param labels
-	 *            the label image to create ROIs from. Important: the ROIs are
-	 *            created at coordinates relative to the calibration.xOrigin and
-	 *            calibration.yOrigin of this label image, so that they are the
-	 *            right position if the label image was generated from a crop
-	 *            view of the input.
+	 * @param allPolygons
+	 *            the polygon coordinates to create ROIs from. They are
+	 *            specified in a 2-level nested list. The first list contains
+	 *            all time-points, and its elements are a list of polygons, for
+	 *            all polygons of a particular frame. The polygons are specified
+	 *            as a 2D <code>double[][]</code> array, with
+	 *            <code>array[0]</code> being the X coordinates and
+	 *            <code>arr[1]</code> being Y. X and Y coordinates are in
+	 *            pixels.
 	 * @param prefix
 	 *            the prefix to use for naming the ROIs.
 	 * @param color
@@ -328,7 +331,7 @@ public class PostProcessUtils
 	 * Converts a list of list of x,y arrays to into a list of ImageJ ROIs. The
 	 * ROIs are {@link PolygonRoi}s.
 	 *
-	 * @param polygons
+	 * @param allPolygons
 	 *            the polygon coordinates to create ROIs from. They are
 	 *            specified in a 2-level nested list. The first list contains
 	 *            all time-points, and its elements are a list of polygons, for
