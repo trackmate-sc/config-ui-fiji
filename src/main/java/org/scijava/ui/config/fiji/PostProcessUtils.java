@@ -231,6 +231,68 @@ public class PostProcessUtils
 	}
 
 	/**
+	 * Removes all ROIs from the ROI manager that have a name starting with the
+	 * 
+	 * @param prefix
+	 *            the prefix.
+	 */
+	public static final void removePreviousROIs( final String prefix )
+	{
+		final RoiManager rm = RoiManager.getRoiManager();
+		// Make the list to remove.
+		final Roi[] oldRois = rm.getRoisAsArray();
+		final List< Integer > toRemove = new ArrayList<>();
+		for ( int i = 0; i < oldRois.length; i++ )
+		{
+			final Roi roi = oldRois[ i ];
+			if ( roi.getName().startsWith( prefix ) )
+				toRemove.add( i );
+		}
+		// Flip the list
+		Collections.reverse( toRemove );
+		// Remove old ones.
+		toRemove.forEach( rm::delete );
+	}
+
+	/**
+	 * Converts a list of list of x,y arrays to into a list of ImageJ ROIs and
+	 * adds them to the ROI manager. The ROIs are {@link PolygonRoi}s.
+	 *
+	 * @param labels
+	 *            the label image to create ROIs from. Important: the ROIs are
+	 *            created at coordinates relative to the calibration.xOrigin and
+	 *            calibration.yOrigin of this label image, so that they are the
+	 *            right position if the label image was generated from a crop
+	 *            view of the input.
+	 * @param prefix
+	 *            the prefix to use for naming the ROIs.
+	 * @param color
+	 *            the color to use for the ROIs. If <code>null</code>, the
+	 *            default color will be used.
+	 * @param tOrigin
+	 *            the time origin for the ROIs. ROIs with frame 1 will be
+	 *            displayed at frame tOrigin +1, etc.
+	 * @param multipleChannels
+	 *            set it to <code>true</code> if the target image has multiple
+	 *            channels. Otherwise the ROIs will be displayed on all frames
+	 *            of the target image.
+	 */
+	public static void addROIs(
+			final List< List< double[][] > > allPolygons,
+			final String prefix,
+			final Color color,
+			final double[] xyOrigin,
+			final int tOrigin,
+			final boolean multipleChannels )
+	{
+		// Remove previous ROIs with the same prefix.
+		removePreviousROIs( prefix );
+		// Add new ones.
+		final RoiManager rm = RoiManager.getRoiManager();
+		toROIs( allPolygons, prefix, color, xyOrigin, tOrigin, multipleChannels ).forEach( rm::addRoi );
+	}
+
+	/**
 	 * Creates a list of ImageJ ROIs from a label image and adds them to the ROI
 	 * manager. The ROIs are {@link PolygonRoi}s.
 	 *
@@ -255,23 +317,98 @@ public class PostProcessUtils
 	 */
 	public static void addROIs( final ImagePlus labels, final String prefix, final Color color, final int tOrigin, final boolean multipleChannels )
 	{
-		final RoiManager rm = RoiManager.getRoiManager();
-		// Make the list to remove.
-		final Roi[] oldRois = rm.getRoisAsArray();
-		final List< Integer > toRemove = new ArrayList<>();
-		for ( int i = 0; i < oldRois.length; i++ )
-		{
-			final Roi roi = oldRois[ i ];
-			if ( roi.getName().startsWith( prefix ) )
-				toRemove.add( i );
-		}
-		// Flip the list
-		Collections.reverse( toRemove );
-		// Remove old ones.
-		toRemove.forEach( rm::delete );
-
+		// Remove previous ROIs with the same prefix.
+		removePreviousROIs( prefix );
 		// Add new ones.
+		final RoiManager rm = RoiManager.getRoiManager();
 		toROIs( labels, prefix, color, tOrigin, multipleChannels ).forEach( rm::addRoi );
+	}
+
+	/**
+	 * Converts a list of list of x,y arrays to into a list of ImageJ ROIs. The
+	 * ROIs are {@link PolygonRoi}s.
+	 *
+	 * @param polygons
+	 *            the polygon coordinates to create ROIs from. They are
+	 *            specified in a 2-level nested list. The first list contains
+	 *            all time-points, and its elements are a list of polygons, for
+	 *            all polygons of a particular frame. The polygons are specified
+	 *            as a 2D <code>double[][]</code> array, with
+	 *            <code>array[0]</code> being the X coordinates and
+	 *            <code>arr[1]</code> being Y. X and Y coordinates are in
+	 *            pixels.
+	 * @param prefix
+	 *            the prefix to use for naming the ROIs.
+	 * @param color
+	 *            the color to use for the ROIs. If <code>null</code>, the
+	 *            default color will be used.
+	 * @param xyOrigin
+	 *            the XY origin for the ROIs. The coordinates of the polygons
+	 *            are relative to this origin. If <code>null</code>, the origin
+	 *            is (0,0).
+	 * @param tOrigin
+	 *            the time origin for the ROIs. ROIs with frame 1 will be
+	 *            displayed at frame tOrigin + 1, etc.
+	 * @param multipleChannels
+	 *            set it to <code>true</code> if the target image has multiple
+	 *            channels. Otherwise the ROIs will be displayed on all frames
+	 *            of the target image.
+	 * @return a list of ROIs corresponding to the labels in the input image.
+	 */
+	public static List< PolygonRoi > toROIs(
+			final List< List< double[][] > > allPolygons,
+			final String prefix,
+			final Color color,
+			final double[] xyOrigin,
+			final int tOrigin,
+			final boolean multipleChannels )
+	{
+		final int targetChannel = multipleChannels
+				? 0 // Show ROIs on all channels.
+				: 1;
+		final int nFrames = allPolygons.size();
+		final int nDigitsT = ( int ) Math.ceil( Math.log10( nFrames + 1 ) );
+		final List< PolygonRoi > rois = new ArrayList<>();
+		for ( int t = 1; t <= nFrames; t++ )
+		{
+			final List< double[][] > polygons = allPolygons.get( t - 1 );
+			final int nRois = polygons.size();
+			final int nDigits = ( int ) Math.ceil( Math.log10( nRois + 1 ) );
+			final String pattern = ( nFrames > 1 || tOrigin > 0 )
+					? prefix + "_t%0" + nDigitsT + "d" + "_%0" + nDigits + "d"
+					: prefix + "_%0" + nDigits + "d";
+			// Start at 1 to match ImageJ ROI display
+			int index = 1;
+			for ( final double[][] p : polygons )
+			{
+				final double[] x = p[ 0 ];
+				final double[] y = p[ 1 ];
+				final int nv = x.length;
+				final float[] xf = new float[ nv ];
+				final float[] yf = new float[ nv ];
+				for ( int i = 0; i < nv; i++ )
+				{
+					xf[ i ] = ( float ) ( x[ i ] + ( xyOrigin != null ? xyOrigin[ 0 ] : 0 ) );
+					yf[ i ] = ( float ) ( y[ i ] + ( xyOrigin != null ? xyOrigin[ 1 ] : 0 ) );
+				}
+				final PolygonRoi roi = new PolygonRoi( xf, yf, nv, PolygonRoi.POLYGON );
+				roi.setStrokeColor( color );
+				roi.setPosition( targetChannel, 1, t + tOrigin );
+				if ( polygons.size() <= 1 )
+				{
+					roi.setName( prefix );
+				}
+				else
+				{
+					final String name = ( nFrames > 1 || tOrigin > 0 )
+							? String.format( pattern, t + tOrigin, index++ )
+							: String.format( pattern, index++ );
+					roi.setName( name );
+				}
+				rois.add( roi );
+			}
+		}
+		return rois;
 	}
 
 	/**
